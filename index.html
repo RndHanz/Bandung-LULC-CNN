@@ -1,0 +1,804 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <link rel="stylesheet" href="css/leaflet.css">
+        <link rel="stylesheet" href="css/L.Control.Layers.Tree.css">
+        <link rel="stylesheet" href="css/qgis2web.css">
+        <link rel="stylesheet" href="css/fontawesome-all.min.css">
+        <link rel="stylesheet" href="css/leaflet.photon.css">
+        <link rel="stylesheet" href="css/MarkerCluster.css">
+        <link rel="stylesheet" href="css/MarkerCluster.Default.css">
+        <link rel="stylesheet" href="css/custom_dashboard.css">
+        <title>Dashboard GIS LULC CNN Kota Bandung</title>
+    </head>
+    <body>
+        <!-- Dashboard Wrapper -->
+        <div id="dashboard">
+            <!-- Sidebar Panel -->
+            <aside id="sidebar" class="sidebar">
+                <!-- Sidebar Header -->
+                <div class="sidebar-header">
+                    <div class="logo">
+                        <i class="fas fa-globe-asia"></i>
+                        <span>Bandung LULC CNN</span>
+                    </div>
+                    <p class="subtitle">GIS Analysis & Classification Dashboard</p>
+                </div>
+                
+                <!-- Sidebar Tabs Navigation -->
+                <div class="sidebar-menu">
+                    <button class="menu-tab active" data-tab="layers">
+                        <i class="fas fa-layer-group"></i>
+                        <span>Layers</span>
+                    </button>
+                    <button class="menu-tab" data-tab="legend">
+                        <i class="fas fa-list-ul"></i>
+                        <span>Legenda</span>
+                    </button>
+                    <button class="menu-tab" data-tab="stats">
+                        <i class="fas fa-chart-pie"></i>
+                        <span>Statistik</span>
+                    </button>
+                    <button class="menu-tab" data-tab="info">
+                        <i class="fas fa-info-circle"></i>
+                        <span>Tentang</span>
+                    </button>
+                </div>
+                
+                <!-- Sidebar Content Panes -->
+                <div class="sidebar-content">
+                    
+                    <!-- Tab: Layers -->
+                    <div class="tab-pane active" id="tab-layers">
+                        <div class="panel-section">
+                            <h3><i class="fas fa-map"></i> Peta Dasar (Base Map)</h3>
+                            <div class="control-group">
+                                <label class="radio-container">
+                                    <input type="radio" name="basemap" value="osm" checked>
+                                    <span class="radio-label">OpenStreetMap Standard</span>
+                                </label>
+                                <label class="radio-container">
+                                    <input type="radio" name="basemap" value="google">
+                                    <span class="radio-label">Google Hybrid Satellite</span>
+                                </label>
+                                <label class="radio-container">
+                                    <input type="radio" name="basemap" value="none">
+                                    <span class="radio-label">Tanpa Peta Dasar</span>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="panel-section">
+                            <h3><i class="fas fa-image"></i> Citra Satelit & Input</h3>
+                            <div class="control-group">
+                                <label class="switch-container">
+                                    <span class="switch-label">Sentinel-2 Bandung Clip</span>
+                                    <input type="checkbox" id="chk-clip">
+                                    <span class="switch-slider"></span>
+                                </label>
+                                <div class="opacity-slider-container" id="clip-opacity-control" style="display: none;">
+                                    <span class="slider-label">Transparansi Citra:</span>
+                                    <input type="range" id="sld-clip-opacity" min="0" max="1" step="0.05" value="1.0">
+                                    <span id="lbl-clip-opacity">100%</span>
+                                </div>
+                                <label class="switch-container warning-switch">
+                                    <span class="switch-label">Sentinel-2 Original <span class="badge badge-warning">287 MB</span></span>
+                                    <input type="checkbox" id="chk-sentinel-raw">
+                                    <span class="switch-slider"></span>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="panel-section">
+                            <h3><i class="fas fa-brain"></i> Model CNN & Training</h3>
+                            <div class="control-group">
+                                <label class="switch-container">
+                                    <span class="switch-label">Hasil Klasifikasi LULC CNN</span>
+                                    <input type="checkbox" id="chk-lulc" checked>
+                                    <span class="switch-slider"></span>
+                                </label>
+                                <div class="opacity-slider-container" id="lulc-opacity-control">
+                                    <span class="slider-label">Transparansi LULC:</span>
+                                    <input type="range" id="sld-lulc-opacity" min="0" max="1" step="0.05" value="0.9">
+                                    <span id="lbl-lulc-opacity">90%</span>
+                                </div>
+                                <label class="switch-container">
+                                    <span class="switch-label">Titik Sampel Training</span>
+                                    <input type="checkbox" id="chk-samples" checked>
+                                    <span class="switch-slider"></span>
+                                </label>
+                                <label class="switch-container">
+                                    <span class="switch-label">Penanda Lokasi (Markers)</span>
+                                    <input type="checkbox" id="chk-markers" checked>
+                                    <span class="switch-slider"></span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Tab: Legend -->
+                    <div class="tab-pane" id="tab-legend">
+                        <div class="panel-section">
+                            <h3>Legenda Klasifikasi LULC</h3>
+                            <p class="section-desc">Pembagian kelas penutup lahan (Land Use Land Cover) di wilayah Bandung:</p>
+                            <div class="legend-list">
+                                <div class="legend-item">
+                                    <span class="legend-color" style="background-color: rgba(231, 76, 60, 0.95);"></span>
+                                    <div class="legend-text">
+                                        <h4>Lahan Terbangun</h4>
+                                        <p>Area pemukiman, gedung perkantoran, kawasan industri, jalan raya, dan infrastruktur perkotaan lainnya.</p>
+                                    </div>
+                                </div>
+                                <div class="legend-item">
+                                    <span class="legend-color" style="background-color: rgba(46, 204, 113, 0.95);"></span>
+                                    <div class="legend-text">
+                                        <h4>Vegetasi</h4>
+                                        <p>Hutan kota, pepohonan rindang, taman, serta tutupan kanopi vegetasi rapat alami.</p>
+                                    </div>
+                                </div>
+                                <div class="legend-item">
+                                    <span class="legend-color" style="background-color: rgba(241, 196, 15, 0.95);"></span>
+                                    <div class="legend-text">
+                                        <h4>Lahan Terbuka</h4>
+                                        <p>Tanah kosong, area galian pasir/tambang, tebing tanah terbuka, atau lahan pembangunan.</p>
+                                    </div>
+                                </div>
+                                <div class="legend-item">
+                                    <span class="legend-color" style="background-color: rgba(39, 174, 96, 0.95);"></span>
+                                    <div class="legend-text">
+                                        <h4>Pertanian / Sawah</h4>
+                                        <p>Area persawahan aktif, ladang perkebunan warga, serta vegetasi budidaya hortikultura.</p>
+                                    </div>
+                                </div>
+                                <div class="legend-item">
+                                    <span class="legend-color" style="background-color: rgba(52, 152, 219, 0.95);"></span>
+                                    <div class="legend-text">
+                                        <h4>Badan Air</h4>
+                                        <p>Sungai Cikapundung, anak-anak sungai, kolam retensi, danau buatan, dan penampung air permukaan.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Tab: Stats -->
+                    <div class="tab-pane" id="tab-stats">
+                        <div class="panel-section">
+                            <h3>Distribusi Penutup Lahan (LULC)</h3>
+                            <p class="section-desc">Statistik rasio tutupan lahan di area kajian Kota Bandung berdasarkan hasil analisis CNN:</p>
+                            
+                            <div class="bar-chart">
+                                <div class="bar-item">
+                                    <div class="bar-label">Lahan Terbangun</div>
+                                    <div class="bar-track">
+                                        <div class="bar-fill" style="width: 58.2%; background-color: rgba(231, 76, 60, 0.9);"></div>
+                                    </div>
+                                    <div class="bar-value">58.2%</div>
+                                </div>
+                                <div class="bar-item">
+                                    <div class="bar-label">Vegetasi</div>
+                                    <div class="bar-track">
+                                        <div class="bar-fill" style="width: 18.4%; background-color: rgba(46, 204, 113, 0.9);"></div>
+                                    </div>
+                                    <div class="bar-value">18.4%</div>
+                                </div>
+                                <div class="bar-item">
+                                    <div class="bar-label">Pertanian / Sawah</div>
+                                    <div class="bar-track">
+                                        <div class="bar-fill" style="width: 11.8%; background-color: rgba(39, 174, 96, 0.9);"></div>
+                                    </div>
+                                    <div class="bar-value">11.8%</div>
+                                </div>
+                                <div class="bar-item">
+                                    <div class="bar-label">Lahan Terbuka</div>
+                                    <div class="bar-track">
+                                        <div class="bar-fill" style="width: 9.1%; background-color: rgba(241, 196, 15, 0.9);"></div>
+                                    </div>
+                                    <div class="bar-value">9.1%</div>
+                                </div>
+                                <div class="bar-item">
+                                    <div class="bar-label">Badan Air</div>
+                                    <div class="bar-track">
+                                        <div class="bar-fill" style="width: 2.5%; background-color: rgba(52, 152, 219, 0.9);"></div>
+                                    </div>
+                                    <div class="bar-value">2.5%</div>
+                                </div>
+                            </div>
+                            
+                            <div class="stats-summary">
+                                <div class="stat-card">
+                                    <span class="stat-num">58.2%</span>
+                                    <span class="stat-desc">Dominasi Lahan Terbangun</span>
+                                </div>
+                                <div class="stat-card">
+                                    <span class="stat-num">10 meter</span>
+                                    <span class="stat-desc">Resolusi Spasial Citra</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Tab: Info -->
+                    <div class="tab-pane" id="tab-info">
+                        <div class="panel-section">
+                            <h3>Tentang Proyek Analisis</h3>
+                            <div class="info-content">
+                                <p><strong>Latar Belakang:</strong></p>
+                                <p>Aplikasi SIG berbasis web ini menyajikan hasil klasifikasi LULC (Land Use Land Cover) di wilayah Kota Bandung. Proses klasifikasi diolah menggunakan metode deep learning berbasis <strong>Convolutional Neural Network (CNN)</strong> dengan input citra satelit Sentinel-2.</p>
+                                
+                                <p><strong>Metode Pemrosesan Citra:</strong></p>
+                                <ol>
+                                    <li>Akuisisi Citra Sentinel-2 (4 Band: Red, Green, Blue, Near-Infrared).</li>
+                                    <li>Pemotongan citra (clipping) wilayah kajian Bandung.</li>
+                                    <li>Pembuatan Training Samples untuk 5 kelas utama.</li>
+                                    <li>Pelatihan model CNN & ekstraksi indeks vegetasi (NDVI).</li>
+                                    <li>Klasifikasi pixel citra satelit untuk menghasilkan peta tutupan lahan.</li>
+                                </ol>
+                                
+                                <p><strong>Metadata Analisis:</strong></p>
+                                <table class="info-table">
+                                    <tr>
+                                        <td><strong>Mata Kuliah</strong></td>
+                                        <td>Sistem Informasi Geografis (SIG)</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Tugas Studi</strong></td>
+                                        <td>UTS - Klasifikasi LULC Bandung</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Sumber Citra</strong></td>
+                                        <td>Satelit Sentinel-2 MSI (10m)</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Model Prediksi</strong></td>
+                                        <td>CNN (Convolutional Neural Network)</td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    
+                </div>
+                
+                <!-- Sidebar Footer -->
+                <div class="sidebar-footer">
+                    <span>UTS SIG Semester 6 &copy; 2026</span>
+                </div>
+            </aside>
+            
+            <!-- Map Container -->
+            <main id="map-container">
+                <!-- Floating Header over Map -->
+                <header class="floating-header">
+                    <div class="header-info">
+                        <h1>PETA KLASIFIKASI TUTUPAN LAHAN KOTA BANDUNG</h1>
+                        <p>Analisis LULC Menggunakan Convolutional Neural Network (CNN) Berbasis Citra Sentinel-2</p>
+                    </div>
+                    <div class="header-actions">
+                        <button id="btn-toggle-sidebar" class="btn-action" title="Tutup/Buka Sidebar">
+                            <i class="fas fa-bars"></i>
+                        </button>
+                    </div>
+                </header>
+                
+                <!-- The Leaflet Map Element -->
+                <div id="map"></div>
+                
+                <!-- Custom Loader overlay for heavy layers -->
+                <div id="map-loader" class="map-loader hidden">
+                    <div class="loader-spinner"></div>
+                    <p id="loader-text">Memuat Citra Sentinel-2 Original (287 MB)...</p>
+                </div>
+            </main>
+        </div>
+
+        <!-- Script Imports -->
+        <script src="js/qgis2web_expressions.js"></script>
+        <script src="js/leaflet.js"></script>
+        <script src="js/L.Control.Layers.Tree.min.js"></script>
+        <script src="js/leaflet.rotatedMarker.js"></script>
+        <script src="js/leaflet.pattern.js"></script>
+        <script src="js/leaflet-hash.js"></script>
+        <script src="js/Autolinker.min.js"></script>
+        <script src="js/rbush.min.js"></script>
+        <script src="js/labelgun.min.js"></script>
+        <script src="js/labels.js"></script>
+        <script src="js/leaflet.photon.js"></script>
+        <script src="js/leaflet.markercluster.js"></script>
+        <script src="data/training_sample_5.js"></script>
+        
+        <!-- Application Logic -->
+        <script>
+        // Initialize map with custom options. Zoom control is placed bottom-right to avoid header collision.
+        var map = L.map('map', {
+            zoomControl: false, 
+            maxZoom: 28, 
+            minZoom: 1
+        }).fitBounds([[-7.001325283598996,107.60925860695819],[-6.879048171305383,107.80772507433879]]);
+        
+        var zoomControl = L.control.zoom({
+            position: 'bottomright'
+        }).addTo(map);
+
+        var hash = new L.Hash(map);
+        map.attributionControl.setPrefix('<a href="https://github.com/qgis2web/qgis2web" target="_blank">qgis2web</a> &middot; <a href="https://leafletjs.com" title="A JS library for interactive maps">Leaflet</a> &middot; <a href="https://qgis.org">QGIS</a>');
+        var autolinker = new Autolinker({truncate: {length: 30, location: 'smart'}});
+        
+        // Remove empty rows from popups (built-in helper preserved)
+        function removeEmptyRowsFromPopupContent(content, feature) {
+            var tempDiv = document.createElement('div');
+            tempDiv.innerHTML = content;
+            var rows = tempDiv.querySelectorAll('tr');
+            for (var i = 0; i < rows.length; i++) {
+                var td = rows[i].querySelector('td.visible-with-data');
+                var key = td ? td.id : '';
+                if (td && td.classList.contains('visible-with-data') && feature.properties[key] == null) {
+                    rows[i].parentNode.removeChild(rows[i]);
+                }
+            }
+            return tempDiv.innerHTML;
+        }
+
+        // Add media classes to popups (built-in helper preserved)
+        function addClassToPopupIfMedia(content, popup) {
+            var tempDiv = document.createElement('div');
+            tempDiv.innerHTML = content;
+            var imgTd = tempDiv.querySelector('td img');
+            if (imgTd) {
+                var src = imgTd.getAttribute('src');
+                if (/\.(jpg|jpeg|png|gif|bmp|webp|avif)$/i.test(src)) {
+                    popup._contentNode.classList.add('media');
+                    setTimeout(function() {
+                        popup.update();
+                    }, 10);
+                }
+            }
+        }
+
+        var bounds_group = new L.featureGroup([]);
+        function setBounds() {}
+
+        // --- LAYER DEFINITIONS ---
+
+        // 1. Raw Sentinel-2 (Heavy: 287 MB)
+        map.createPane('pane_bandung_sentinel2_4band_0');
+        map.getPane('pane_bandung_sentinel2_4band_0').style.zIndex = 400;
+        var img_bandung_sentinel2_4band_0 = 'data/bandung_sentinel2_4band_0.png';
+        var img_bounds_bandung_sentinel2_4band_0 = [[-7.322108246266586,106.80764239013034],[-6.324952906050957,107.80534505641366]];
+        var layer_bandung_sentinel2_4band_0 = new L.imageOverlay(img_bandung_sentinel2_4band_0,
+                                              img_bounds_bandung_sentinel2_4band_0,
+                                              {pane: 'pane_bandung_sentinel2_4band_0'});
+        bounds_group.addLayer(layer_bandung_sentinel2_4band_0);
+        // Note: DO NOT add to map on startup to prevent freeze.
+
+        // 2. Google Hybrid Base Map
+        map.createPane('pane_GoogleHybrid_1');
+        map.getPane('pane_GoogleHybrid_1').style.zIndex = 401;
+        var layer_GoogleHybrid_1 = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
+            pane: 'pane_GoogleHybrid_1',
+            opacity: 1.0,
+            attribution: '<a href="https://www.google.at/permissions/geoguidelines/attr-guide.html">Map data &copy;2015 Google</a>',
+            minZoom: 1,
+            maxZoom: 28,
+            minNativeZoom: 0,
+            maxNativeZoom: 20
+        });
+
+        // 3. OpenStreetMap Standard Base Map
+        map.createPane('pane_OSMStandard_2');
+        map.getPane('pane_OSMStandard_2').style.zIndex = 402;
+        var layer_OSMStandard_2 = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            pane: 'pane_OSMStandard_2',
+            opacity: 1.0,
+            attribution: '<a href="https://www.openstreetmap.org/copyright">&copy; OpenStreetMap contributors, CC-BY-SA</a>',
+            minZoom: 1,
+            maxZoom: 28,
+            minNativeZoom: 0,
+            maxNativeZoom: 19
+        });
+        // Add OSM Standard as default active basemap
+        map.addLayer(layer_OSMStandard_2);
+
+        // 4. Bandung Sentinel-2 Clip (4.2 MB)
+        map.createPane('pane_bandung_clip_4band_3');
+        map.getPane('pane_bandung_clip_4band_3').style.zIndex = 403;
+        var img_bandung_clip_4band_3 = 'data/bandung_clip_4band_3.png';
+        var img_bounds_bandung_clip_4band_3 = [[-6.970259986620598,107.54513894922336],[-6.836169819574311,107.73992393966742]];
+        var layer_bandung_clip_4band_3 = new L.imageOverlay(img_bandung_clip_4band_3,
+                                              img_bounds_bandung_clip_4band_3,
+                                              {pane: 'pane_bandung_clip_4band_3'});
+        bounds_group.addLayer(layer_bandung_clip_4band_3);
+
+
+        // 6. Training Samples (Vector layer with dynamic style and modern popups)
+        function pop_training_sample_5(feature, layer) {
+            var classId = feature.properties['class_id'];
+            var className = feature.properties['class_nm'] || 'Tidak Diketahui';
+            var idVal = feature.properties['id'] !== null ? feature.properties['id'] : '-';
+            
+            var popupContent = `
+                <div class="custom-popup">
+                    <div class="popup-header">
+                        <i class="fas fa-map-marker-alt"></i> Detail Titik Sampel
+                    </div>
+                    <div class="popup-body">
+                        <div class="popup-item">
+                            <span class="popup-label">ID Sampel:</span>
+                            <span class="popup-val">${idVal}</span>
+                        </div>
+                        <div class="popup-item">
+                            <span class="popup-label">ID Kelas:</span>
+                            <span class="popup-val badge badge-${classId}">${classId}</span>
+                        </div>
+                        <div class="popup-item">
+                            <span class="popup-label">Kelas LULC:</span>
+                            <span class="popup-val class-name-${classId}">${className}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+            layer.bindPopup(popupContent, { maxWidth: 280, className: 'modern-leaflet-popup' });
+        }
+
+        // Helper function to calculate centroid of a polygon
+        function getPolygonCentroid(coordinates) {
+            var x = 0, y = 0, totalPoints = 0;
+            
+            for (var i = 0; i < coordinates.length; i++) {
+                var ring = coordinates[i];
+                for (var j = 0; j < ring.length; j++) {
+                    x += ring[j][0];
+                    y += ring[j][1];
+                    totalPoints++;
+                }
+            }
+            
+            return [x / totalPoints, y / totalPoints];
+        }
+
+        // Helper function to calculate centroid of MultiPolygon
+        function getMultiPolygonCentroid(coordinates) {
+            var allCentroids = [];
+            
+            for (var i = 0; i < coordinates.length; i++) {
+                var centroid = getPolygonCentroid(coordinates[i]);
+                allCentroids.push(centroid);
+            }
+            
+            // Average of all centroids
+            var x = 0, y = 0;
+            for (var i = 0; i < allCentroids.length; i++) {
+                x += allCentroids[i][0];
+                y += allCentroids[i][1];
+            }
+            
+            return [y / allCentroids.length, x / allCentroids.length]; // Return as [lat, lng]
+        }
+
+        // Create custom marker icon (beautiful pin style)
+        var customLocationIcon = L.divIcon({
+            className: 'custom-pin-marker',
+            html: `
+                <div class="pin-wrapper">
+                    <div class="pin-shadow"></div>
+                    <div class="pin-body">
+                        <div class="pin-inner-circle">
+                            <i class="fas fa-plus"></i>
+                        </div>
+                    </div>
+                </div>
+            `,
+            iconSize: [32, 42],
+            iconAnchor: [16, 39],
+            popupAnchor: [0, -40]
+        });
+
+        function style_training_sample_5_0(feature) {
+            var classId = feature && feature.properties ? feature.properties['class_id'] : null;
+            var fillColor = 'rgba(213,180,60,1.0)'; // Default
+            
+            if (classId == '1') fillColor = 'rgba(231, 76, 60, 0.9)';  // Lahan Terbangun (Red)
+            else if (classId == '2') fillColor = 'rgba(46, 204, 113, 0.9)'; // Vegetasi (Green)
+            else if (classId == '3') fillColor = 'rgba(241, 196, 15, 0.9)'; // Lahan Terbuka (Yellow)
+            else if (classId == '4') fillColor = 'rgba(52, 152, 219, 0.9)'; // Badan Air (Blue)
+            else if (classId == '5') fillColor = 'rgba(39, 174, 96, 0.9)';  // Pertanian/Sawah (Dark Green)
+            
+            return {
+                pane: 'pane_training_sample_5',
+                opacity: 1,
+                color: 'rgba(255, 255, 255, 0.85)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.5, 
+                fill: true,
+                fillOpacity: 0.85,
+                fillColor: fillColor,
+                interactive: true,
+            }
+        }
+        
+        map.createPane('pane_training_sample_5');
+        map.getPane('pane_training_sample_5').style.zIndex = 405;
+        map.getPane('pane_training_sample_5').style['mix-blend-mode'] = 'normal';
+        
+        var layer_training_sample_5 = new L.geoJson(json_training_sample_5, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_training_sample_5',
+            layerName: 'layer_training_sample_5',
+            pane: 'pane_training_sample_5',
+            onEachFeature: pop_training_sample_5,
+            style: style_training_sample_5_0,
+        });
+        bounds_group.addLayer(layer_training_sample_5);
+        // Add to map on startup
+        map.addLayer(layer_training_sample_5);
+
+        // 7. Location Markers Layer (Markers at centroids of training samples)
+        map.createPane('pane_location_markers');
+        map.getPane('pane_location_markers').style.zIndex = 406;
+        
+        var layer_location_markers = L.markerClusterGroup({
+            showCoverageOnHover: false,
+            spiderfyOnMaxZoom: true,
+            disableClusteringAtZoom: 16,
+            pane: 'pane_location_markers',
+            clusterPane: 'pane_location_markers',
+            iconCreateFunction: function(cluster) {
+                var childCount = cluster.getChildCount();
+                var c = ' marker-cluster-';
+                if (childCount < 10) {
+                    c += 'small';
+                } else if (childCount < 50) {
+                    c += 'medium';
+                } else {
+                    c += 'large';
+                }
+                
+                return new L.DivIcon({ 
+                    html: '<div class="custom-cluster-inner"><span>' + childCount + '</span></div>', 
+                    className: 'custom-marker-cluster' + c, 
+                    iconSize: new L.Point(40, 40) 
+                });
+            }
+        });
+        
+        // Add markers for each training sample feature
+        json_training_sample_5.features.forEach(function(feature, index) {
+            var className = feature.properties['class_nm'] || 'Tidak Diketahui';
+            var classId = feature.properties['class_id'];
+            var idVal = feature.properties['id'] !== null ? feature.properties['id'] : (index + 1);
+            
+            // Calculate centroid based on geometry type
+            var centroid;
+            if (feature.geometry.type === 'MultiPolygon') {
+                centroid = getMultiPolygonCentroid(feature.geometry.coordinates);
+            } else if (feature.geometry.type === 'Polygon') {
+                var polyCentroid = getPolygonCentroid(feature.geometry.coordinates);
+                centroid = [polyCentroid[1], polyCentroid[0]]; // Convert to [lat, lng]
+            }
+            
+            if (centroid) {
+                var marker = L.marker(centroid, {
+                    icon: customLocationIcon,
+                    pane: 'pane_location_markers'
+                });
+                
+                // Create tooltip content similar to reference image
+                var tooltipContent = `
+                    <div class="location-tooltip">
+                        <div class="tooltip-title">Grid ${idVal}</div>
+                        <div class="tooltip-info">Kelas: ${className}</div>
+                    </div>
+                `;
+                
+                marker.bindTooltip(tooltipContent, {
+                    permanent: false,
+                    direction: 'top',
+                    offset: [0, -15],
+                    className: 'location-tooltip-wrapper'
+                });
+                
+                // Also bind popup with more details
+                var popupContent = `
+                    <div class="custom-popup">
+                        <div class="popup-header">
+                            <i class="fas fa-map-marker-alt"></i> Grid ${idVal}
+                        </div>
+                        <div class="popup-body">
+                            <div class="popup-item">
+                                <span class="popup-label">ID Kelas:</span>
+                                <span class="popup-val badge badge-${classId}">${classId}</span>
+                            </div>
+                            <div class="popup-item">
+                                <span class="popup-label">Kelas LULC:</span>
+                                <span class="popup-val class-name-${classId}">${className}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                marker.bindPopup(popupContent, { maxWidth: 280, className: 'modern-leaflet-popup' });
+                
+                layer_location_markers.addLayer(marker);
+            }
+        });
+        
+        bounds_group.addLayer(layer_location_markers);
+        // Add to map on startup
+        map.addLayer(layer_location_markers);
+
+
+        // 8. LULC Classification Map using CNN (5.6 MB)
+        map.createPane('pane_peta_lulc_cnn_bandung_7');
+        map.getPane('pane_peta_lulc_cnn_bandung_7').style.zIndex = 407;
+        var img_peta_lulc_cnn_bandung_7 = 'data/peta_lulc_cnn_bandung_7.png';
+        var img_bounds_peta_lulc_cnn_bandung_7 = [[-7.322108246266586,106.80764239013034],[-6.324952906050957,107.80534505641366]];
+        var layer_peta_lulc_cnn_bandung_7 = new L.imageOverlay(img_peta_lulc_cnn_bandung_7,
+                                              img_bounds_peta_lulc_cnn_bandung_7,
+                                              {pane: 'pane_peta_lulc_cnn_bandung_7'});
+        bounds_group.addLayer(layer_peta_lulc_cnn_bandung_7);
+        // Add to map on startup
+        map.addLayer(layer_peta_lulc_cnn_bandung_7);
+
+        setBounds();
+        
+        L.ImageOverlay.include({
+            getBounds: function () {
+                return this._bounds;
+            }
+        });
+
+        // --- DASHBOARD UI INTERACTION CODE ---
+
+        // 1. Tab switching logic
+        document.querySelectorAll('.menu-tab').forEach(tabButton => {
+            tabButton.addEventListener('click', function() {
+                // Remove active classes
+                document.querySelectorAll('.menu-tab').forEach(btn => btn.classList.remove('active'));
+                document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active'));
+                
+                // Set active class on clicked tab & panel
+                this.classList.add('active');
+                var tabId = 'tab-' + this.getAttribute('data-tab');
+                document.getElementById(tabId).classList.add('active');
+            });
+        });
+
+        // 2. Sidebar Toggle logic
+        var btnToggleSidebar = document.getElementById('btn-toggle-sidebar');
+        var sidebar = document.getElementById('sidebar');
+        
+        btnToggleSidebar.addEventListener('click', function() {
+            sidebar.classList.toggle('collapsed');
+            
+            // Adjust toggle button icon
+            var icon = btnToggleSidebar.querySelector('i');
+            if (sidebar.classList.contains('collapsed')) {
+                icon.className = 'fas fa-arrow-right';
+            } else {
+                icon.className = 'fas fa-bars';
+            }
+            
+            // Force Leaflet map layout update after sidebar completes transition (300ms)
+            setTimeout(function() {
+                map.invalidateSize();
+            }, 300);
+        });
+
+        // 3. Basemap selection listener
+        document.querySelectorAll('input[name="basemap"]').forEach(radio => {
+            radio.addEventListener('change', function() {
+                // Remove both basemaps first
+                if (map.hasLayer(layer_OSMStandard_2)) map.removeLayer(layer_OSMStandard_2);
+                if (map.hasLayer(layer_GoogleHybrid_1)) map.removeLayer(layer_GoogleHybrid_1);
+                
+                // Add selected basemap
+                if (this.value === 'osm') {
+                    map.addLayer(layer_OSMStandard_2);
+                } else if (this.value === 'google') {
+                    map.addLayer(layer_GoogleHybrid_1);
+                }
+            });
+        });
+
+        // 4. Overlays Checkboxes Listeners
+        
+        // Sentinel-2 Clip
+        document.getElementById('chk-clip').addEventListener('change', function() {
+            var sliderControl = document.getElementById('clip-opacity-control');
+            if (this.checked) {
+                map.addLayer(layer_bandung_clip_4band_3);
+                sliderControl.style.display = 'flex';
+                layer_bandung_clip_4band_3.setOpacity(parseFloat(document.getElementById('sld-clip-opacity').value));
+            } else {
+                map.removeLayer(layer_bandung_clip_4band_3);
+                sliderControl.style.display = 'none';
+            }
+        });
+
+        document.getElementById('sld-clip-opacity').addEventListener('input', function() {
+            var opacity = parseFloat(this.value);
+            layer_bandung_clip_4band_3.setOpacity(opacity);
+            document.getElementById('lbl-clip-opacity').innerText = Math.round(opacity * 100) + '%';
+        });
+
+
+        // LULC Classification
+        document.getElementById('chk-lulc').addEventListener('change', function() {
+            var sliderControl = document.getElementById('lulc-opacity-control');
+            if (this.checked) {
+                map.addLayer(layer_peta_lulc_cnn_bandung_7);
+                sliderControl.style.display = 'flex';
+                layer_peta_lulc_cnn_bandung_7.setOpacity(parseFloat(document.getElementById('sld-lulc-opacity').value));
+            } else {
+                map.removeLayer(layer_peta_lulc_cnn_bandung_7);
+                sliderControl.style.display = 'none';
+            }
+        });
+
+        document.getElementById('sld-lulc-opacity').addEventListener('input', function() {
+            var opacity = parseFloat(this.value);
+            layer_peta_lulc_cnn_bandung_7.setOpacity(opacity);
+            document.getElementById('lbl-lulc-opacity').innerText = Math.round(opacity * 100) + '%';
+        });
+        
+        // Initial setup for default active LULC layer
+        layer_peta_lulc_cnn_bandung_7.setOpacity(0.9);
+
+        // Training Samples
+        document.getElementById('chk-samples').addEventListener('change', function() {
+            if (this.checked) {
+                map.addLayer(layer_training_sample_5);
+            } else {
+                map.removeLayer(layer_training_sample_5);
+            }
+        });
+
+        // Location Markers
+        document.getElementById('chk-markers').addEventListener('change', function() {
+            if (this.checked) {
+                map.addLayer(layer_location_markers);
+            } else {
+                map.removeLayer(layer_location_markers);
+            }
+        });
+
+
+        // Sentinel-2 Raw (Special Warning & Loader)
+        document.getElementById('chk-sentinel-raw').addEventListener('change', function() {
+            var checkbox = this;
+            if (checkbox.checked) {
+                var confirmLoad = confirm("Peringatan: Layer ini berukuran sangat besar (287 MB). Mengunduh citra ini dapat memakan waktu lama dan membuat tab browser Anda lambat/freeze untuk beberapa saat selama proses render. Apakah Anda yakin ingin memuat layer ini?");
+                if (confirmLoad) {
+                    var loader = document.getElementById('map-loader');
+                    loader.classList.remove('hidden');
+                    
+                    // Listen for loading event of the overlay
+                    layer_bandung_sentinel2_4band_0.once('load', function() {
+                        loader.classList.add('hidden');
+                    });
+                    
+                    // Add layer
+                    map.addLayer(layer_bandung_sentinel2_4band_0);
+                    
+                    // Fallback to hide loader after 15 seconds in case load event does not fire
+                    setTimeout(function() {
+                        loader.classList.add('hidden');
+                    }, 15000);
+                } else {
+                    checkbox.checked = false;
+                }
+            } else {
+                map.removeLayer(layer_bandung_sentinel2_4band_0);
+                document.getElementById('map-loader').classList.add('hidden');
+            }
+        });
+        </script>        
+    </body>
+</html>
